@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Client Check-In — One Stop Rug Clean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body{min-height:100svh}
+  .bg{position:fixed;inset:0;z-index:-1}
+  .bg canvas{width:100%;height:100%}
+  .bg::after{content:"";position:absolute;inset:0;background:rgba(3,17,28,.55)}
+  .portal{display:grid;grid-template-columns:340px 1fr;gap:28px;width:min(1180px,94vw);margin:0 auto;padding:110px 0 60px;align-items:start}
+  .side{position:sticky;top:110px;display:grid;gap:20px}
+  .panel{background:rgba(6,34,53,.72);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:28px;padding:34px}
+  .qr{background:#fff;border-radius:18px;padding:14px;width:180px;margin:18px auto 14px}
+  .side h2{font-size:2.3rem}
+  .side p{color:#a9bec7;font-size:.92rem}
+  .progress{display:flex;gap:8px;margin-bottom:30px}
+  .progress i{flex:1;height:3px;border-radius:3px;background:var(--line);transition:background .5s}
+  .progress i.on{background:var(--aqua)}
+  .stage{display:none;animation:fade .6s var(--ease)}
+  .stage.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(14px)}}
+  .stage h3{font-size:2.4rem;margin:6px 0 24px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .inp{width:100%;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:rgba(3,17,28,.5);color:var(--foam);font:inherit;font-size:1.05rem;transition:border .3s}
+  .inp:focus{outline:none;border-color:var(--aqua)}
+  .inp::placeholder{color:#5f7884}
+  .field label.req::after{content:" *";color:var(--aqua)}
+  .nav-btns{display:flex;justify-content:space-between;gap:12px;margin-top:34px}
+  .nav-btns .btn{padding:18px 34px}
+  .mini-total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px;border-radius:16px;background:rgba(95,224,220,.08);border:1px solid rgba(95,224,220,.25);margin-top:24px}
+  .mini-total span{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .mini-total strong{font-family:var(--serif);font-weight:400;font-size:2rem}
+  .terms{max-height:220px;overflow:auto;padding:20px 22px;border-radius:16px;background:rgba(3,17,28,.5);border:1px solid var(--line);font-size:.85rem;color:#a9bec7}
+  .terms ol{padding-left:18px;display:grid;gap:8px}
+  .sig-wrap{position:relative;border-radius:16px;border:1px dashed rgba(95,224,220,.45);background:rgba(255,255,255,.96);overflow:hidden}
+  .sig-wrap canvas{width:100%;height:190px;touch-action:none;cursor:crosshair}
+  .sig-wrap .hint{position:absolute;left:20px;bottom:16px;color:#9aa;font-size:.8rem;pointer-events:none}
+  .sig-wrap .line{position:absolute;left:20px;right:20px;bottom:40px;border-bottom:1px solid #cdd}
+  .sig-clear{position:absolute;right:12px;top:12px;background:#eef;border:0;border-radius:10px;padding:6px 12px;font-size:.8rem;cursor:pointer;color:#234}
+  .err{color:#ff9b9b;font-size:.85rem;margin-top:12px;min-height:1.2em}
+  .done{text-align:center;padding:30px 0}
+  .done .tick{width:86px;height:86px;border-radius:50%;margin:0 auto 24px;display:grid;place-items:center;background:radial-gradient(circle,#a8fffa,var(--aqua));color:var(--abyss);font-size:2.4rem;box-shadow:0 0 60px rgba(95,224,220,.5)}
+  .ticket{font-family:var(--serif);font-size:3rem;color:var(--aqua);letter-spacing:.06em}
+  .receipt{margin:26px auto 0;max-width:460px;text-align:left}
+  .staff table{width:100%;border-collapse:collapse;font-size:.85rem}
+  .staff th,.staff td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+  .staff th{color:var(--muted);font-weight:500;letter-spacing:.1em;text-transform:uppercase;font-size:.7rem}
+  .staff img{height:32px;background:#fff;border-radius:6px}
+  @media (max-width:900px){.portal{grid-template-columns:1fr}.side{position:static;order:2}.grid2{grid-template-columns:1fr}}
+  @media print{body{background:#fff;color:#000}.bg,.side,.nav,.nav-btns,.no-print{display:none!important}.panel{background:none;border:0;backdrop-filter:none}.portal{display:block;padding:0}.summary,.total strong,.ticket{color:#000}}
+</style>
+</head>
+<body>
+<div class="bg"><canvas data-water></canvas></div>
+
+<header class="nav scrolled">
+  <div class="wrap">
+    <a href="index.html" class="logo"><span class="logo-mark"></span>One Stop Rug Clean</a>
+    <div class="nav-cta"><a href="#staff" class="btn btn-ghost" id="staffBtn" style="padding:10px 18px;font-size:.8rem">Staff</a></div>
+  </div>
+</header>
+
+<main class="portal">
+  <!-- ===== Side: scan to check in ===== -->
+  <aside class="side">
+    <div class="panel" style="text-align:center">
+      <p class="eyebrow">Welcome</p>
+      <h2>Client check-in</h2>
+      <p style="margin-top:10px">Fill this in on the tablet, or scan to complete it on your own phone.</p>
+      <div class="qr"><img src="assets/img/portal-qr.svg" alt="QR code to open check-in on your phone"></div>
+      <p style="font-size:.78rem">Takes about one minute</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Live total</p>
+      <div class="summary" id="sideSummary" style="margin-top:12px;padding-top:0;border-top:0"></div>
+      <div class="total"><span>Total</span><strong id="sideTotal">$0</strong></div>
+      <div class="tax">Plus applicable taxes</div>
+    </div>
+  </aside>
+
+  <!-- ===== Wizard ===== -->
+  <section class="panel" style="padding:clamp(28px,4vw,50px)">
+    <form id="checkin" novalidate>
+      <div class="progress"><i class="on"></i><i></i><i></i><i></i></div>
+
+      <!-- 1. Details -->
+      <div class="stage active" data-stage="0">
+        <p class="eyebrow">Step 1 of 4</p>
+        <h3>Your details</h3>
+        <div class="grid2">
+          <div class="field"><label class="req">Full name</label><input class="inp" name="name" autocomplete="name" placeholder="Jane Doe" required></div>
+          <div class="field"><label class="req">Email</label><input class="inp" name="email" type="email" autocomplete="email" placeholder="jane@email.com" required></div>
+          <div class="field"><label>Phone</label><input class="inp" name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-5555"></div>
+          <div class="field"><label>Address <small style="text-transform:none;letter-spacing:0;color:var(--muted)">(for pickup &amp; delivery)</small></label><input class="inp" name="address" autocomplete="street-address" placeholder="Street, city"></div>
+        </div>
+      </div>
+
+      <!-- 2. Rugs -->
+      <div class="stage" data-stage="1">
+        <p class="eyebrow">Step 2 of 4</p>
+        <h3>How many rugs?</h3>
+        <div class="stepper">
+          <div class="s-label">Synthetic<small>Nylon, polyester, polypropylene · $60 each</small></div>
+          <div class="ctrl"><button type="button" data-step="-1" data-key="synthetic">−</button><output data-out="synthetic">0</output><button type="button" data-step="1" data-key="synthetic">+</button></div>
+        </div>
+        <div class="stepper">
+          <div class="s-label">Natural fiber<small>Wool, silk, jute, cotton · $80 each</small></div>
+          <div class="ctrl"><button type="button" data-step="-1" data-key="natural">−</button><output data-out="natural">0</output><button type="button" data-step="1" data-key="natural">+</button></div>
+        </div>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:16px">Not sure? Pick your best guess and we'll confirm the fiber at inspection.</p>
+        <div class="field"><label>Notes about your rugs <small style="text-transform:none;letter-spacing:0;color:var(--muted)">(optional)</small></label><textarea class="inp" name="notes" rows="2" placeholder="Sizes, colours, problem areas…"></textarea></div>
+      </div>
+
+      <!-- 3. Add-ons -->
+      <div class="stage" data-stage="2">
+        <p class="eyebrow">Step 3 of 4</p>
+        <h3>Add-ons</h3>
+        <div class="checks" id="addonChecks"></div>
+        <div class="mini-total"><span>Running total</span><strong class="runTotal">$0</strong></div>
+      </div>
+
+      <!-- 4. Review + sign -->
+      <div class="stage" data-stage="3">
+        <p class="eyebrow">Step 4 of 4</p>
+        <h3>Review &amp; sign</h3>
+        <div class="summary" id="reviewSummary" style="margin-top:0;border-top:0;padding-top:0"></div>
+        <div class="total"><span>Total</span><strong class="runTotal">$0</strong></div>
+        <div class="tax">Plus applicable taxes</div>
+
+        <div class="field" style="margin-top:30px"><label>Terms &amp; conditions</label>
+          <div class="terms">
+            <ol>
+              <li>Prices shown are estimates based on the information provided. Final pricing is confirmed after inspection; we will contact you before any change.</li>
+              <li>Fiber type is verified on inspection. If a rug is reclassified (e.g. synthetic to natural), the applicable rate applies.</li>
+              <li>We take every care, but pre-existing conditions such as dye bleeding, fading, wear, moth damage, dry rot, shrinkage or permanent stains may not be fully correctable and are not our responsibility.</li>
+              <li>Stain, urine and odour treatments improve results but full removal is not guaranteed.</li>
+              <li>Rugs not collected within <span class="ph">30 days</span> of completion notice may be subject to storage fees.</li>
+              <li>Payment is due upon pickup or delivery.</li>
+              <li>Your information is used only to service your order and contact you about it.</li>
+            </ol>
+          </div>
+          <label class="check wide" style="margin-top:12px"><input type="checkbox" name="agree"><span class="box"></span><span class="t">I have read and agree to the terms &amp; conditions</span></label>
+        </div>
+
+        <div class="field"><label class="req">Signature</label>
+          <div class="sig-wrap">
+            <canvas id="sig"></canvas>
+            <div class="line"></div>
+            <span class="hint">Sign above the line</span>
+            <button type="button" class="sig-clear" id="sigClear">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Done -->
+      <div class="stage" data-stage="4">
+        <div class="done">
+          <div class="tick">✓</div>
+          <p class="eyebrow">You're all checked in</p>
+          <h3 style="margin-bottom:8px">Thank you, <span id="doneName"></span>.</h3>
+          <p style="color:#a9bec7">Your ticket number</p>
+          <div class="ticket" id="ticket"></div>
+          <div class="receipt" id="receipt"></div>
+          <div class="nav-btns no-print" style="justify-content:center">
+            <button type="button" class="btn btn-ghost" onclick="print()">Print receipt</button>
+            <button type="button" class="btn btn-primary" id="nextClient">Next client →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="err" id="err"></div>
+      <div class="nav-btns" id="navBtns">
+        <button type="button" class="btn btn-ghost" id="back" style="visibility:hidden">← Back</button>
+        <button type="button" class="btn btn-primary" id="next">Continue <span class="arrow">→</span></button>
+      </div>
+    </form>
+
+    <!-- Staff view (demo: stored in this browser only) -->
+    <div class="staff" id="staff" style="display:none">
+      <p class="eyebrow">Staff</p>
+      <h3 style="font-size:2.4rem;margin:6px 0 20px">Today's check-ins</h3>
+      <div style="overflow:auto"><table><thead><tr><th>#</th><th>Time</th><th>Client</th><th>Rugs</th><th>Add-ons</th><th>Total</th><th>Signature</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+      <div class="nav-btns"><button type="button" class="btn btn-ghost" id="exportCsv">Export CSV</button><a href="#" class="btn btn-primary" id="closeStaff">Back to check-in</a></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/pricing.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/water.js"></script>
+</body>
+</html>
