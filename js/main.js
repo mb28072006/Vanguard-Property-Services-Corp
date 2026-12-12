@@ -100,7 +100,7 @@ const REVIEWS = [
   ["Ryan P.", "Kids + dog = disaster rug. Now it's the nicest thing in the living room again."]
 ];
 const card = ([n, t]) =>
-  `<article class="review"><div class="stars">★★★★★</div><p>“${t}”</p><div class="who"><span class="av">${n.split(" ").map((x) => x[0]).join("")}</span><span><b>${n}</b>Verified client</span></div></article>`;
+  `<article class="review"><div class="stars">★★★★★</div><p>“${t}”</p><div class="who"><span class="av">${n.split(" ").map((x) => x[0]).join("")}</span><span><b>${n}</b>Sample review</span></div></article>`;
 function fillMarquee(el, items) {
   const html = items.map(card).join("");
   el.innerHTML = `<div class="track">${html}</div><div class="track" aria-hidden="true">${html}</div>`;
